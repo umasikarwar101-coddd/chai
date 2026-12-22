@@ -33,7 +33,7 @@ const registerUser=asyncHandler(async(req,res)=>{
 
     // checking the existance
      
-    const existedUser=User.findOne({
+    const existedUser= await User.findOne({
         $or: [{ username },{ email }]
     })
 
@@ -41,10 +41,15 @@ const registerUser=asyncHandler(async(req,res)=>{
         throw new ApiError(409,"User with email or username already exist")
     }
 
+      console.log(req.files)
 
   const avatarLocalPath=req.files?.avatar[0]?.path ; // multer se avatarka woh liya hae humnae 
-  const coverImageLocalPath=req.files?.coverImage[0]?.path;
-
+//   const coverImageLocalPath=req.files?.coverImage[0]?.path;
+    let coverImageLocalPath;
+    if(req.files && Array.isArray(req.files.coverImage) && req.files.coverImage.length>0){
+        coverImageLocalPath=req.files.coverImage[0].path
+    }
+ // apko request.files ko bhi print krwaker dekhna padega
   if(!avatarLocalPath){
      throw new ApiError(400,"Avatar file is required")
   }
@@ -53,7 +58,7 @@ const registerUser=asyncHandler(async(req,res)=>{
   const coverImage=await uploadOnCloudinary(coverImageLocalPath)
 
   if(!avatar){
-    throw new ApiError(400,"Avatar file is required")
+    throw new Error("Avatar upload failed")
   }
 
   const user =await User.create({
@@ -66,7 +71,7 @@ const registerUser=asyncHandler(async(req,res)=>{
 })
 
 //mongo db har ek entry ke sath me apke srath mongodbek entry provide krti hae use that 
-const createdUser=await User.findById(User._id).select(
+const createdUser=await User.findById(user._id).select(
     "-password -refreshToken"  //yeh do fieldusmenhi aayengi
 )
 if(!createdUser){

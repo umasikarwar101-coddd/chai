@@ -49,10 +49,10 @@ refreshToken:{
 
 },{timestamps:true})
 
-userSchema.pre("save",async function (next) {
-    if(!this.isModified("password")) return next()
+userSchema.pre("save",async function () {
+    if(!this.isModified("password")) return 
     this.password=await bcrypt.hash(this.password,10)  // await aayega isme password lgne metime lagega
-    next()// 10 is no. of round
+    // 10 is no. of round
 })  // dont use arrow function in this
 userSchema.methods.isPasswordCorrect=async function (password){
    return await bcrypt.compare(password,this.password)// password and increapted in dbms
