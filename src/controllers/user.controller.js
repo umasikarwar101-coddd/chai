@@ -3,6 +3,21 @@ import {ApiError}  from "../utils/ApiError.js"
 import {User} from "../models/user.model.js"
 import {uploadOnCloudinary} from"../utils/cloudinary.js"
 import { ApiResponse } from "../utils/ApiResponse.js";
+
+const generateAccessAndRefreshTokens=async(userId)=>{ // common method bn gya
+    try{
+  const user=await User.findById(userId) 
+const accessToken=user.generateAcessToken() // yeh toh hum user ko de denge directly
+const refreshToken=user.generateRefreshToken() // but yeh hum apne database mae save krke rakhenge takki bar bar password na puchna pade user se
+
+user.refreshToken=refreshToken
+await user.save({validateBeforeSave:false}) // jabh bhi save krwate hae na toh saare mongoose ke functions kickin ho jate hae jesse password wagera but password toh yha hae hi nhi toh in taht case
+   
+return {accessToken, refreshToken}
+}catch(error){
+        throw new ApiError(500, "Something went wrong while generating")
+    }
+}
 const registerUser=asyncHandler(async(req,res)=>{
     //get user details from frontend
     //validation - not empty
@@ -85,8 +100,96 @@ return res.status(201).json(
 
 })
 
+const loginUser=asyncHandler(async(req,res)=>{
+// req body -> data
+// username or email
+// find the useer
+// password check
+//acess and refresh token
+//send cookie(secure)
+// response bhejh doh
+
+const{email,username,password}=req.body
+if(!username||!email){ //yha per agar apko dono chaiyeh toh woh bhi aap likh skte ho yah epr
+    throw new ApiError(400,"username or password is required")
+}
+
+const user= await  User.findOne({
+    $or:[{username},{email}]
+})
+if(!user){
+    throw new ApiError(404,"User does not exist")
+}
+
+const isPasswordValid=await user.isPasswordCorrect(password);
+
+if(!isPasswordValid){
+    throw new ApiError(401, "Invalid user credentials")
+}
+
+// access AND refresh  separate method me dal doh isko
+const {accessToken,refreshToken}=await generateAccessAndRefreshTokens(user._id)
+
+// abh apke pass joh reference and refresh token joh appne diye the woh apne phle refresence liya user ka uske baad end me liye but refrence wale user mae nhi aaye na
+// aap ya toh database ko call kr lijiye dobara 
+const loggedInUser=await User.findById(user._id).select("-password -refreshToken")
+
+const options={  // only server se modifiable hongi
+    httpOnly:true,
+    secure:true,
+}
+
+return res
+.status(200)
+.cookie("accessToken",accessToken,options)// 200 ke sara kam aache se ho gya hae
+.cookie("refreshToken",refreshToken,options)
+.json(
+    new ApiResponse(
+        200,
+        {
+            user:loggedInUser, accessToken, refreshToken
+            // abh jabh humnae yeh cookies mae already send kr diye the toh yeh tokens hum yha kyu resend kr rhe hae
+            // ho skta hae woh mobile application me use kr rha ho wha cookies set nhi honge
+        },
+        "User Logged In Successfully"
+    )
+)})
+
+// cookies mae bhejh doh 
+ // humnae find one krke sub lae liya 
+ // user ko kya kya bhejhna hae  jesse password nhi dena hae 
+ // also apke pass
 
 
+const logoutUser=asyncHandler(async(req,res)=>{
+ // logout ke liye usee id toh chaiyeh hogi na ki iss user ko logout kr doh haena 
+// jesse pichle mae humnae cookie add kiya toh req and res mae humnae cookie add kiya 
+ await User.findByIdAndUpdate(
+    req.user._id,
+    {
+          $set:{ //update kya krna hae bhai
+            refreshToken:undefined
+          }
+    },
+    {
+        new:true
+    }
+ )
 
-export{registerUser}
+  const options={
+    httpOnly:true,
+    secure:true,
+  }
+  return res
+  .status(200)
+  .clearCookie("accessToken",options)
+  .clearCookie("refreshToken",options)
+  .json(new ApiResponse(200,{},"User logged Out"))
+})
+
+ export{
+    loginUser,
+    registerUser,
+    logoutUser
+}
 

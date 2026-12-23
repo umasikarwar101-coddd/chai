@@ -1,0 +1,27 @@
+import {ApiError} from "../utils/ApiError";
+import {asyncHandler} from "../utils/asyncHandler";
+import jwt from "jsonwebtoken"
+import {User} from "../models/user.model"
+
+export const verifyJWT=asyncHandler(async(req,res,next)=>{
+     try {
+        const token=req.cookies?.accessToken|| req.header("Authorization")?.replace("Bearer ","")  // ho skta hae aap ka mobile app  ka ki user ek custom header bhejh rha ho 
+          
+        if(!token){
+           throw new ApiError(401,"Unauthorized request")
+        }
+   
+        const decodedToken=jet.verify(token,process.env.ACCESS_TOKEN_SECRET)
+        await User.findById(decodedToken?._id).select("-password -refreshToken")
+   
+        if(!user){
+           //NEXT_VIDEO:discuss about frontened
+           throw new ApiError(401,"Invalid Access Token")
+        }
+   
+        req.user=user;
+        next()
+     } catch (error) {
+        throw new ApiError(401,error?.message||"Invalid acess token")
+     }
+})
