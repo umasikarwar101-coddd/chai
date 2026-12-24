@@ -193,7 +193,7 @@ const refreshAccessToken=asyncHandler(async(req,res)=>{
    try {
      const incomingRefreshToken= req.cookies.refreshToken||req.body.refreshToken //mobile app ke liye
      
-    if(incomingRefreshToken){
+    if(!incomingRefreshToken){
      throw new  ApiError(401,"unauthorized request ")
     }
  
@@ -237,10 +237,128 @@ const refreshAccessToken=asyncHandler(async(req,res)=>{
    }
 })
 
+
+const changeCurrentPassword=asyncHandler(async(req,res)=>{
+     // yha per ek checking ho skti hae newpassword and confirmed password or in place of confirmed password we can haveis old password and new password
+     const{oldPassword , newPassword}=req.body
+     // subse phle user chaiyeh hoga na tabhi uske andar field me jaker password varify krwa paunga
+     // agar woh password change krwa pa rha hae that means logged in toh hae
+     const user=await User.findById(req.user?._id)
+     const isPasswordCorrect=await user.isPasswordCorrect(oldPassword)
+     
+
+     if(!isPasswordCorrect){
+        throw new ApiError(400,"Invalid old password")
+     }
+
+     user.password=newPassword
+     await user.save({validateBeforeSave:false})
+     
+     return res
+     .status(200)
+     .json(new ApiResponse(200,{},"Password changed sucessfully"))
+})
+
+
+const getCurrentUser=asyncHandler(async(req,res)=>{
+    return res
+    .status(200)
+    .json(200,req.user,"current user fetched successfully")  // req mae pura ka pura user hi inject kr diya tha humnae
+})
+
+const updateAccountDetails=asyncHandler(async(req,res)=>{
+    const {fullName,email}=req.body
+    // file update wagera alag rakhna 
+    if(!fullName||!email){
+        throw new ApiError(400,"All fields are required")
+    }
+
+   const user= await User.findByIdAndUpdate(
+        req.user?._id,
+        { // mongodb operator
+            $set:{
+                fullName,
+                email:email
+            }
+
+        },
+        {new:true} // update hone ke baad joh information hae woh return ho rhi hae 
+    ).select("-password")
+
+    return res
+    .status(200)
+    .json(new ApiResponse(200,user,"Account details updated successfully"))
+})
+
+const updateUserAvatar=asyncHandler(async(req,res)=>{
+    const avatarLocalPath=req.file?.path
+    if(!avatarLocalPath){
+        throw new ApiError(400,"Avatar file is missing")
+    }  
+    const avatar= await uploadOnCloudinary(avatarLocalPath)
+
+    if(!avatar.url){
+        throw new ApiError(400,"Error while uploading on avatar")
+    }
+
+    // abh update krne mae javascript ka use hae pura isme
+    await User.findByIdAndUpdate(
+        req.user?._id,
+        {
+            $set:{
+                avatar:avatar.url
+            }
+        },
+        {new:true}
+    ).select("-password")
+
+    return res
+    .status(200)
+    .json(
+        new ApiResponse(200,user,"Avatar updated successfully")
+    )
+})
+// files kesse update krte han woh seekhna hae
+// error throw text badhiya kiya kare taaki debug ke time aap direct usper hi aapaye
+
+const updateUserCoverImage=asyncHandler(async(req,res)=>{
+    const coverImageLocalPath=req.file?.path
+    if(!coverImageLocalPath){
+        throw new ApiError(400,"Cover image is missing")
+    }  
+    const coverImage= await uploadOnCloudinary(coverImageLocalPath)
+
+    if(!coverImage.url){
+        throw new ApiError(400,"Error while uploading on coverImage")
+    }
+
+    // abh update krne mae javascript ka use hae pura isme
+   const user= await User.findByIdAndUpdate(
+        req.user?._id,
+        {
+            $set:{
+                coverImage:coverImage.url
+            }
+        },
+        {new:true}
+    ).select("-password")
+
+    return res
+    .status(200)
+    .json(
+        new ApiResponse(200,user,"Cover Image updated successfully")
+    )
+})
  export{
     loginUser,
     registerUser,
     logoutUser,
-    refreshAccessToken
+    refreshAccessToken,
+    changeCurrentPassword,
+    getCurrentUser,
+    updateAccountDetails,
+    updateUserAvatar,
+    updateUserCoverImage,
+    updateUserAvatar
 }
 
