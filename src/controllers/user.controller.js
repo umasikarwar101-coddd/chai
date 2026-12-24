@@ -3,11 +3,11 @@ import {ApiError}  from "../utils/ApiError.js"
 import {User} from "../models/user.model.js"
 import {uploadOnCloudinary} from"../utils/cloudinary.js"
 import { ApiResponse } from "../utils/ApiResponse.js";
-
+import jwt from "jsonwebtoken"
 const generateAccessAndRefreshTokens=async(userId)=>{ // common method bn gya
     try{
   const user=await User.findById(userId) 
-const accessToken=user.generateAcessToken() // yeh toh hum user ko de denge directly
+const accessToken=user.generateAccessToken() // yeh toh hum user ko de denge directly
 const refreshToken=user.generateRefreshToken() // but yeh hum apne database mae save krke rakhenge takki bar bar password na puchna pade user se
 
 user.refreshToken=refreshToken
@@ -15,6 +15,7 @@ await user.save({validateBeforeSave:false}) // jabh bhi save krwate hae na toh s
    
 return {accessToken, refreshToken}
 }catch(error){
+    console.log("REAL ERROR",error)
         throw new ApiError(500, "Something went wrong while generating")
     }
 }
@@ -110,8 +111,9 @@ const loginUser=asyncHandler(async(req,res)=>{
 // response bhejh doh
 
 const{email,username,password}=req.body
-if(!username||!email){ //yha per agar apko dono chaiyeh toh woh bhi aap likh skte ho yah epr
+if(!username&&!email){ //yha per agar apko dono chaiyeh toh woh bhi aap likh skte ho yah epr
     throw new ApiError(400,"username or password is required")
+
 }
 
 const user= await  User.findOne({
@@ -187,9 +189,58 @@ const logoutUser=asyncHandler(async(req,res)=>{
   .json(new ApiResponse(200,{},"User logged Out"))
 })
 
+const refreshAccessToken=asyncHandler(async(req,res)=>{
+   try {
+     const incomingRefreshToken= req.cookies.refreshToken||req.body.refreshToken //mobile app ke liye
+     
+    if(incomingRefreshToken){
+     throw new  ApiError(401,"unauthorized request ")
+    }
+ 
+    //verify kr lo
+    const decodedToken=jwt.verify(
+     incomingRefreshToken,
+     process.env.REFRESH_TOKEN_SECRET
+    )
+    
+   const user= await User.findById(decodedToekn?._id)
+ 
+   if(!user){
+     throw new ApiError(401,"invalid refresh token")
+   }
+ 
+  // match krwado
+  if(incomingRefreshToken!==user?.refreshToken){
+     throw new ApiError(401,"Invalid refresh token")
+  }
+ 
+  const options={
+     httpOnly:true,
+     secure:true
+  }
+ 
+  const {accessToken,newRefreshToken}=await generateAccessAndRefreshTokens(user._id)
+  
+  return res
+  .status(200)
+  .cookie("accessToken",accessToken,options)
+  .cookie("refreshToken",newRefreshToken,options)
+  .json(
+     new ApiResponse(
+         200,
+         {accessToken,refreshToken:newRefreshToken},
+         "Access token refreshed"
+     )
+  )
+   } catch (error) {
+    throw new ApiError(401,error?.message||"Invalid refresh token")
+   }
+})
+
  export{
     loginUser,
     registerUser,
-    logoutUser
+    logoutUser,
+    refreshAccessToken
 }
 
