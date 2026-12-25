@@ -48,7 +48,8 @@ refreshToken:{
 }
 
 },{timestamps:true})
-
+ 
+//HOOKS
 userSchema.pre("save",async function () {
     if(!this.isModified("password")) return 
     this.password=await bcrypt.hash(this.password,10)  // await aayega isme password lgne metime lagega

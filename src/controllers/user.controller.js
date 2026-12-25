@@ -1,4 +1,6 @@
+import mongoose from "mongoose" ;
 import {asyncHandler} from "../utils/asyncHandler.js";
+// to use aggregatepipelines
 import {ApiError}  from "../utils/ApiError.js"
 import {User} from "../models/user.model.js"
 import {uploadOnCloudinary} from"../utils/cloudinary.js"
@@ -19,6 +21,7 @@ return {accessToken, refreshToken}
         throw new ApiError(500, "Something went wrong while generating")
     }
 }
+// neechewale curd operations mae bhi aate han
 const registerUser=asyncHandler(async(req,res)=>{
     //get user details from frontend
     //validation - not empty
@@ -169,9 +172,12 @@ const logoutUser=asyncHandler(async(req,res)=>{
  await User.findByIdAndUpdate(
     req.user._id,
     {
-          $set:{ //update kya krna hae bhai
-            refreshToken:undefined
-          }
+        //   $set:{ //update kya krna hae bhai
+        //     refreshToken:undefined
+        //   }
+        $unset:{
+            refreshToken:1// thisremoves the field from document
+        }
     },
     {
         new:true
@@ -263,7 +269,11 @@ const changeCurrentPassword=asyncHandler(async(req,res)=>{
 const getCurrentUser=asyncHandler(async(req,res)=>{
     return res
     .status(200)
-    .json(200,req.user,"current user fetched successfully")  // req mae pura ka pura user hi inject kr diya tha humnae
+    .json(new ApiResponse(
+        200,
+        req.user,
+        "current user fetched successfully"
+    )) // req mae pura ka pura user hi inject kr diya tha humnae
 })
 
 const updateAccountDetails=asyncHandler(async(req,res)=>{
@@ -295,6 +305,7 @@ const updateUserAvatar=asyncHandler(async(req,res)=>{
     if(!avatarLocalPath){
         throw new ApiError(400,"Avatar file is missing")
     }  
+    // todo: delete old image -assignment
     const avatar= await uploadOnCloudinary(avatarLocalPath)
 
     if(!avatar.url){
@@ -349,6 +360,142 @@ const updateUserCoverImage=asyncHandler(async(req,res)=>{
         new ApiResponse(200,user,"Cover Image updated successfully")
     )
 })
+
+
+
+const getUserChannelProfile=asyncHandler(async(req,res)=>{
+    const {username}=req.params
+    if(!username?.trim()){
+        throw new ApiError(400,"username is missing")
+    }
+    //  User.find ({username})
+    const channel=await User.aggregate([ //pipelines se apke pass return hoker joh aate han woh array aate han
+         {
+            $match:{
+                username:username?.toLowerCase()
+            }
+         }, // abh ek document haeabh uske basis per lookup krnahae
+   
+          {
+            $lookup:{
+                from:"subscriptions", //saari lower terms mae and plural mae
+                localField:"_id",
+                foreignField:"channel",
+                as:"subscribers"
+            }  },
+            {
+                $lookup:{
+                 from:"subscriptions", //saari lower terms mae and plural mae
+                localField:"_id",
+                foreignField:"channel",
+                as:"subscribedTo"
+                }
+            },
+            {
+                $addFields:{
+                    subscribersCount:{
+                        $size:"$subscribers" // agarapko saare documents count krne hae toh
+                    },
+                    channelSubscribedToCount:{
+                        $size:"$subscribedTo"
+                    },
+                    isSubscribed:{
+                        $cond:{
+                            if:{$in:[req.user?._id,"$subscribers.subscriber"]},
+                            then:true,
+                            else:false
+                        }
+                    }
+
+                }
+            },
+            {
+                $project:{
+                    fullName:1,
+                    username:1,
+                    subscribersCount:1,
+                    channelSubscribedToCount:1,
+                    isSubscribed:1,
+                    avatar:1,
+                    coverImage:1,
+                    email:1,
+                }
+            }
+          
+        ])
+
+    if(!channel?.length){
+        throw new ApiError(404,"channel does not exists")
+    }
+   
+    return res
+    .status(200)
+    .json(
+        new ApiResponse(200,channel[0],"User channel fetched successfully") // id
+    )
+})
+   //actual value joh milti haewoh milti hae string milti hae
+   // mongoose uss string ko convert krte han
+
+const getWatchHistory=asyncHandler(async(req,res)=>{
+    const user=await User.aggregate([
+        {
+            $match:{
+                _id:new mongoose.Types.ObjectId(req.user._id)   //req.user._id
+            } 
+        },
+        {
+            $lookup:{
+                from:"videos",
+                localField:"watchHistory",
+                foreignField:"_id",
+                as:"watchHistory",
+                pipeline:[
+                    {
+                       $lookup:{
+                         from:"users",
+                         localField:"owner",
+                         foreignField:"_id",
+                         as:"owner",  // yha per hum andar hi pipeline bana rhe han 
+                         pipeline:[
+                            {
+                                $project:{
+                                    fullName:1,
+                                    username:1,
+                                    avatar:1
+            
+                                }
+                            }
+                         ]
+                       } 
+                    },
+                    // lookup kr liya sub lookup kr liya abh yeh joh sara ka sara data joh hae woh owner kae field mae hae
+                    // woh array aaya hae toh uss data structure ko mae sudharna chahta hu
+                    {
+                     $addFields:{
+                        owner:{
+                            $first:"$owner"  // abh field mae se nikalnae ke liye dollar
+
+                        }
+                     }
+                    }
+                ] // array mae se first value nikalna padega
+
+            }
+        }
+
+    ])
+ return res
+ .status(200)
+ .json(
+    new ApiResponse(
+        200,
+        user[0].watchHistory,
+        "watch history fetched successfully"
+    )
+ )
+
+})
  export{
     loginUser,
     registerUser,
@@ -359,6 +506,7 @@ const updateUserCoverImage=asyncHandler(async(req,res)=>{
     updateAccountDetails,
     updateUserAvatar,
     updateUserCoverImage,
-    updateUserAvatar
+    getUserChannelProfile,
+    getWatchHistory
 }
 
