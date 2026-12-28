@@ -10,7 +10,7 @@ router.route("/register").post(
         name:"avatar",
         maxCount:1
       },
-      {
+      { 
        name: "coverImage",
        maxcount:1
       }
@@ -32,7 +32,7 @@ router.route("/update-account").patch(verifyJWT,updateAccountDetails)    //patch
 router.route("/avatar").patch(verifyJWT,upload.single("avatar"),updateUserAvatar)
 router.route("/cover-image").patch(verifyJWT,upload.single("coverImage"),updateUserCoverImage) // multer bhi beehc mae use kiya hae
 // app jabh params se lete ho tabh problem hoti hae yha aap  ne usse username already bol diya hae
-router.route("/c/:username").get(verifyJWT,getUserChannelProfile)
+router.route("/c/:username").get(verifyJWT,getUserChannelProfile)  // username is a routeparameter thatis being used
 router.route("/history").get(verifyJWT,getWatchHistory)
 export default router;
 

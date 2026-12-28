@@ -8,7 +8,7 @@ import { ApiResponse } from "../utils/ApiResponse.js";
 import jwt from "jsonwebtoken"
 const generateAccessAndRefreshTokens=async(userId)=>{ // common method bn gya
     try{
-  const user=await User.findById(userId) 
+const user=await User.findById(userId) 
 const accessToken=user.generateAccessToken() // yeh toh hum user ko de denge directly
 const refreshToken=user.generateRefreshToken() // but yeh hum apne database mae save krke rakhenge takki bar bar password na puchna pade user se
 
@@ -103,7 +103,6 @@ return res.status(201).json(
 )
 
 })
-
 const loginUser=asyncHandler(async(req,res)=>{
 // req body -> data
 // username or email
@@ -159,13 +158,10 @@ return res
         "User Logged In Successfully"
     )
 )})
-
 // cookies mae bhejh doh 
  // humnae find one krke sub lae liya 
  // user ko kya kya bhejhna hae  jesse password nhi dena hae 
  // also apke pass
-
-
 const logoutUser=asyncHandler(async(req,res)=>{
  // logout ke liye usee id toh chaiyeh hogi na ki iss user ko logout kr doh haena 
 // jesse pichle mae humnae cookie add kiya toh req and res mae humnae cookie add kiya 
@@ -194,7 +190,6 @@ const logoutUser=asyncHandler(async(req,res)=>{
   .clearCookie("refreshToken",options)
   .json(new ApiResponse(200,{},"User logged Out"))
 })
-
 const refreshAccessToken=asyncHandler(async(req,res)=>{
    try {
      const incomingRefreshToken= req.cookies.refreshToken||req.body.refreshToken //mobile app ke liye
@@ -209,7 +204,7 @@ const refreshAccessToken=asyncHandler(async(req,res)=>{
      process.env.REFRESH_TOKEN_SECRET
     )
     
-   const user= await User.findById(decodedToekn?._id)
+   const user= await User.findById(decodedToken?._id)
  
    if(!user){
      throw new ApiError(401,"invalid refresh token")
@@ -242,14 +237,13 @@ const refreshAccessToken=asyncHandler(async(req,res)=>{
     throw new ApiError(401,error?.message||"Invalid refresh token")
    }
 })
-
-
 const changeCurrentPassword=asyncHandler(async(req,res)=>{
      // yha per ek checking ho skti hae newpassword and confirmed password or in place of confirmed password we can haveis old password and new password
      const{oldPassword , newPassword}=req.body
      // subse phle user chaiyeh hoga na tabhi uske andar field me jaker password varify krwa paunga
      // agar woh password change krwa pa rha hae that means logged in toh hae
      const user=await User.findById(req.user?._id)
+     console.log("oldPassword:",oldPassword,"dbPassword",user?.password)
      const isPasswordCorrect=await user.isPasswordCorrect(oldPassword)
      
 
@@ -264,8 +258,6 @@ const changeCurrentPassword=asyncHandler(async(req,res)=>{
      .status(200)
      .json(new ApiResponse(200,{},"Password changed sucessfully"))
 })
-
-
 const getCurrentUser=asyncHandler(async(req,res)=>{
     return res
     .status(200)
@@ -275,7 +267,6 @@ const getCurrentUser=asyncHandler(async(req,res)=>{
         "current user fetched successfully"
     )) // req mae pura ka pura user hi inject kr diya tha humnae
 })
-
 const updateAccountDetails=asyncHandler(async(req,res)=>{
     const {fullName,email}=req.body
     // file update wagera alag rakhna 
@@ -299,7 +290,6 @@ const updateAccountDetails=asyncHandler(async(req,res)=>{
     .status(200)
     .json(new ApiResponse(200,user,"Account details updated successfully"))
 })
-
 const updateUserAvatar=asyncHandler(async(req,res)=>{
     const avatarLocalPath=req.file?.path
     if(!avatarLocalPath){
@@ -329,9 +319,7 @@ const updateUserAvatar=asyncHandler(async(req,res)=>{
         new ApiResponse(200,user,"Avatar updated successfully")
     )
 })
-// files kesse update krte han woh seekhna hae
-// error throw text badhiya kiya kare taaki debug ke time aap direct usper hi aapaye
-
+// files kesse update krte han woh seekhna hae// error throw text badhiya kiya kare taaki debug ke time aap direct usper hi aapaye
 const updateUserCoverImage=asyncHandler(async(req,res)=>{
     const coverImageLocalPath=req.file?.path
     if(!coverImageLocalPath){
@@ -360,9 +348,6 @@ const updateUserCoverImage=asyncHandler(async(req,res)=>{
         new ApiResponse(200,user,"Cover Image updated successfully")
     )
 })
-
-
-
 const getUserChannelProfile=asyncHandler(async(req,res)=>{
     const {username}=req.params
     if(!username?.trim()){
@@ -381,13 +366,13 @@ const getUserChannelProfile=asyncHandler(async(req,res)=>{
                 from:"subscriptions", //saari lower terms mae and plural mae
                 localField:"_id",
                 foreignField:"channel",
-                as:"subscribers"
-            }  },
+                as:"subscribers"  //remaining data ajayega iske andar
+            }  }, 
             {
                 $lookup:{
                  from:"subscriptions", //saari lower terms mae and plural mae
                 localField:"_id",
-                foreignField:"channel",
+                foreignField:"subscriber",
                 as:"subscribedTo"
                 }
             },
@@ -433,9 +418,7 @@ const getUserChannelProfile=asyncHandler(async(req,res)=>{
     .json(
         new ApiResponse(200,channel[0],"User channel fetched successfully") // id
     )
-})
-   //actual value joh milti haewoh milti hae string milti hae
-   // mongoose uss string ko convert krte han
+})  //actual value joh milti haewoh milti hae string milti hae  // mongoose uss string ko convert krte han
 
 const getWatchHistory=asyncHandler(async(req,res)=>{
     const user=await User.aggregate([
@@ -446,7 +429,7 @@ const getWatchHistory=asyncHandler(async(req,res)=>{
         },
         {
             $lookup:{
-                from:"videos",
+                from:"videos", // plular we are using because database mae waese save hota hae
                 localField:"watchHistory",
                 foreignField:"_id",
                 as:"watchHistory",

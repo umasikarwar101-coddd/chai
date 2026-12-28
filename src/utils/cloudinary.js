@@ -24,4 +24,17 @@ const uploadOnCloudinary=async(localFilePath)=>{
 }
 }
 
-export {uploadOnCloudinary}
+function extractCloudinaryPublicId(url){
+    if(!url||typeof url !=="String")
+     
+    try{
+        const { pathname}=new URL(url);
+        const match=pathname.match(/\/upload\/(?:v\d+\/)?(.+?)\.[^/.]+$/);
+        return match?match[1]:null;
+    }
+    catch{
+        return null;
+    }
+}
+
+export {uploadOnCloudinary,extractCloudinaryPublicId}

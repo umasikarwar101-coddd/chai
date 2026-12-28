@@ -10,7 +10,7 @@ import connectDB from "./db/index.js"
 import {app} from './app.js'
 
 dotenv.config({
-    path:'./.env'
+    path:'./.env'  // all the variables inside the env becomes available in the process.env u can access via it
 })
 //yeh apkitareeke kokharabh krega 
  connectDB()

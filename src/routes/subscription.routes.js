@@ -1,0 +1,19 @@
+import {verifyJWT} from "../middlewares/auth.middleware.js"
+import {upload} from "../middlewares/multer.middleware.js"
+import {Router} from "express";
+import{
+    toggleSubscription,
+        getUserChannelSubscribers,
+        getSubscribedChannels
+} from "../controllers/subscription.controller.js"
+
+const router=Router();
+router.use(verifyJWT);
+
+router.route("c/:channelId")
+.get( getUserChannelSubscribers)
+.post(toggleSubscription);
+
+router.route("/u/:subscriberId").get(getSubscribedChannels)
+
+export default router

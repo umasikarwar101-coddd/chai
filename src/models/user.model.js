@@ -34,7 +34,7 @@ coverImage:{
 },
 watchHistory:[
     {
-        type:Schema.Types.ObjectId,
+        type:Schema.Types.ObjectId, // videos ki id hongi na issme saari
         ref:"Video"
     }
 ],
