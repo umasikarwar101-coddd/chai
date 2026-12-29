@@ -4,7 +4,8 @@ import { ApiError } from "../utils/ApiError.js";
 import { ApiResponse } from "../utils/ApiResponse.js";
 import {User} from"../models/user.model.js"
 import {Video} from "../models/video.model.js"
-import { uploadOnCloudinary } from "../utils/cloudinary.js";
+import{v2 as cloudinary} from "cloudinary"
+import { uploadOnCloudinary,extractCloudinaryPublicId } from "../utils/cloudinary.js";
 
 
 
@@ -16,7 +17,6 @@ const getAllvideos=asyncHandler(async(req,res)=>{
      const pipeline=[];
       if(query&& query.trim()){
         const escapedQuery=query.trim().replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
-      }
       pipeline.push({
         $match:{
             $or:[
@@ -25,6 +25,7 @@ const getAllvideos=asyncHandler(async(req,res)=>{
             ]
         }
       });
+    }
 
       // now we would make out the two terms 
       const pageNum=Math.max(1,parseInt(page,10)||1);
@@ -51,7 +52,7 @@ const publishAVideo=asyncHandler(async(req,res)=>{
         throw new ApiError(400,"Title and descriptions are required");
      }
      // get thumbnail,title and descripton as given and the file
-      const videoLocatPath=req.files?.videoFile?.[0]?.path;
+      const videoLocalPath=req.files?.videoFile?.[0]?.path;
       const thumbnailLocalPath=req.files?.thumbnail?.[0]?.path;
       if(!videoLocalPath){
         throw new ApiError(400,"Video file is required")
@@ -101,20 +102,24 @@ const deleteVideo=asyncHandler(async(req,res)=>{
     const thumbnailPublicId=extractCloudinaryPublicId(video.thumbnail);
 
 
-     if(video.videoPublicId){
-        await uploadOnCloudinary.uploader.destroy(video.videoPublicId,{
+     if(videoPublicId){
+        await cloudinary.uploader.destroy(videoPublicId,{  // we cant use video.videoPublicid and all
             resource_type:"video"
         })
      }
-     if(video.thumbnailPublicId){
-        await uploadOnCloudinary.uploader.destroy(video.thumbnailPublicId,{
+     if(thumbnailPublicId){
+        await cloudinary.uploader.destroy(thumbnailPublicId,{
             resource_type:"image"
         })
      }
 
      await Video.findByIdAndDelete(videoId);
 
-})
+     return res 
+     .status(200)
+     .json(new ApiResponse(200,{deletedVideoId:videoId},"video deleted successfully"))
+
+})  // seekh when ever u upload a content a new id is been alloted
 
 //videoid se fetch krna
 const getVideoById=asyncHandler(async(req,res)=>{
@@ -150,6 +155,7 @@ const getVideoById=asyncHandler(async(req,res)=>{
 // update a video
 const updateVideo=asyncHandler(async(req,res)=>{
     const {videoId} =req.params
+    const{title,description}=req.body
 
      // video id check kro ki exist krti hae ya nhi if no then error
      if(!isValidObjectId(videoId)){
@@ -186,6 +192,32 @@ const updateVideo=asyncHandler(async(req,res)=>{
 // toggle krna publisher
 const togglePublishStatus=asyncHandler(async(req,res)=>{
     const {videoId}=req.params
+
+    if(!isValidObjectId(videoId)){
+        throw new ApiError(400,"Invalid video id")
+    }
+
+    const video=await Video.findById(videoId)
+    if(!video){
+        throw new ApiError(404,"video does not existence")
+    }
+    if(video.owner?.toString()!==req.user?._id?.toString()){
+        throw new ApiError(403,"you are not authorized to toggle publish status")
+    }
+
+    video.isPublished=!video.isPublished;
+    await video.save({validateBeforeSave:false})
+    
+    return res.status(200).json(
+        new ApiResponse(
+            200,
+            {
+                _id:video._id,
+                isPublished:video.isPublished,
+            },
+            "Publish status toggled successfully"
+        )
+    )
 })
 
 export{

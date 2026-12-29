@@ -75,7 +75,7 @@ const addVideoToPlaylist=asyncHandler(async(req,res)=>{
     const {playlistId,videoId}=req.params
 
     const playlist=await Playlist.findById(playlistId) // id values accept krte han that means {} nhi aayega
-    const video=await Video.findById(video)
+    const video=await Video.findById(videoId)
     if(!playlist||!video){
         throw new ApiError(404,"the playlist or the video given didnt exists")
     }

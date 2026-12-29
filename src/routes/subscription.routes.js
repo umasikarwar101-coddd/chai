@@ -10,7 +10,7 @@ import{
 const router=Router();
 router.use(verifyJWT);
 
-router.route("c/:channelId")
+router.route("/c/:channelId")
 .get( getUserChannelSubscribers)
 .post(toggleSubscription);
 

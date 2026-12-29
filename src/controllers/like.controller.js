@@ -15,7 +15,7 @@ const toggledVideoLike=asyncHandler(async(req,res)=>{
     if(!isValidObjectId(videoId)){
         throw new ApiError("video u want to toogle didnt exist")
     }
-    video=await Video.findById(videoId)
+   const video=await Video.findById(videoId)
 
     if(!video){
         throw new ApiError("Video did not exist")
@@ -46,12 +46,12 @@ const toggledCommentLike = asyncHandler(async(req,res)=>{
      const{commentId}=req.params
     const userId=req.user?._id;
     if(!isValidObjectId(commentId)){
-        throw new ApiError("video u want to toogle didnt exist")
+        throw new ApiError(400,"video u want to toogle didnt exist")
     }
-    comment=await Comment.findById(commentId)
+    const comment=await Comment.findById(commentId)
 
     if(!comment){
-        throw new ApiError("comment did not exist")
+        throw new ApiError(404,"comment did not exist")
     }
 
     const existingLike=await Like.findOne({

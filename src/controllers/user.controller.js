@@ -303,7 +303,7 @@ const updateUserAvatar=asyncHandler(async(req,res)=>{
     }
 
     // abh update krne mae javascript ka use hae pura isme
-    await User.findByIdAndUpdate(
+    const user =await User.findByIdAndUpdate(
         req.user?._id,
         {
             $set:{

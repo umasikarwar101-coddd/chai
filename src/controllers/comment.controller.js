@@ -12,8 +12,10 @@ import { uploadOnCloudinary } from "../utils/cloudinary.js";
 const getVideoComments=asyncHandler(async(req,res)=>{
     const {videoId}=req.params
     const{page=1,limit=10}=req.query
-
-    const video=await Video.getById(videoId)
+    const pageNumber=Number(page)||1
+    const limitNumber=Number(limit)||10
+    const skip=(pageNumber-1)*limitNumber
+    const video=await Video.findById(videoId)
     if(!video){
         throw new ApiError("there didnt exists a video ")
     }
@@ -67,7 +69,7 @@ const addComment=asyncHandler(async(req,res)=>{
 
   const comment=await Comment.create({
     content:content.trim(),
-    video:VideoDecoder,
+    video:Video.Decoder,
     owner:req.user?._id
   })
 
@@ -107,16 +109,12 @@ const updateComment=asyncHandler(async(req,res)=>{
 
 const deleteComment=asyncHandler(async(req,res)=>{
  const {commentId}=req.params;
-  const {content}=req.body;
-  if(!isValidObjectId(CommentId)){
+ 
+  if(!isValidObjectId(commentId)){
     throw new ApiError(400,"Invalid ID")
   }
 
-  if(!content||!content.trim()){
-    throw new ApiError(400,"comment is required")
-  }
-
-  const comments=await Comment.findById(Id);
+  const comments=await Comment.findById(commentId);
   if(!comments){
     throw new ApiError(404,"not found")
   }

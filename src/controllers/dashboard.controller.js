@@ -64,7 +64,7 @@ if(!channelId||!isValidObjectId(channelId)){
     throw new ApiError(400,"valid channel id is required")
 }
 const video=await Video.find({
-    owner:new mongoose.TypesObjectId(channelId)}).sort({createdAt:-1
+    owner:channelId}).sort({createdAt:-1
 })
 
 return res.status(200).json(

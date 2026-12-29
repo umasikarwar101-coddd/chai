@@ -4,7 +4,7 @@ import { ApiError } from "../utils/ApiError.js";
 import { ApiResponse } from "../utils/ApiResponse.js";
 import {User} from"../models/user.model.js"
 import {Tweet} from "../models/tweet.model.js"
-import { uploadOnCloudinary } from "../utils/cloudinary.js";
+import { uploadOnCloudinary ,extractCloudinaryPublicId} from "../utils/cloudinary.js";
 
 
 const createTweet=asyncHandler(async(req,res)=>{
@@ -119,7 +119,7 @@ const deleteTweet=asyncHandler(async(req,res)=>{
         throw new ApiError(400,"Invalid tweet id")
     }
 
-    if(tweet.owner?.String()!==req.user?._id?.toString()){
+    if(tweet.owner?.toString()!==req.user?._id?.toString()){
         throw new ApiError(403,"You are not authorized to delete this tweet")
     }
 

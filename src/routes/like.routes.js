@@ -12,6 +12,6 @@ router.use(verifyJWT);
 
 router.route("/toggle/v/:videoId").post(toggledVideoLike)
 router.route("/toggle/c/:commentId").post(toggledCommentLike)
-router.route("videos").post(getLikedVideos)
+router.route("/videos").post(getLikedVideos)
 
 export default router

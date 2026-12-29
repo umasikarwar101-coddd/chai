@@ -4,7 +4,7 @@ import { ApiError } from "../utils/ApiError.js";
 import { ApiResponse } from "../utils/ApiResponse.js";
 import {Subscription} from"../models/subscription.model.js"
 import {Comment} from"../models/comment.model.js"
-
+import {User} from "../models/user.model.js"
 import {Video} from "../models/video.model.js"
 import { uploadOnCloudinary } from "../utils/cloudinary.js";
 
@@ -46,7 +46,7 @@ const getUserChannelSubscribers=asyncHandler(async(req,res)=>{
         throw new ApiError(402,"channel does not exist")
     }
 
-    const subscribers=await subscription.aggregate([
+    const subscribers=await Subscription.aggregate([
         {
             $match:{
                 channel:new mongoose.Types.ObjectId(channelId)
@@ -92,7 +92,7 @@ const getSubscribedChannels=asyncHandler(async(req,res)=>{
         throw new ApiError(402,"no user exists")
     }
 
-    const channelSubscribed=await subscription.aggregate([
+    const channelSubscribed=await Subscription.aggregate([
         {
             $match:{
                 subscriber:new mongoose.Types.ObjectId(subscriberId)
@@ -126,7 +126,7 @@ const getSubscribedChannels=asyncHandler(async(req,res)=>{
     ]);
 
     return res.status(200).json(
-        new ApiResponse(200,Subscribedchannel,"channels subscribed fetched successfully")
+        new ApiResponse(200, channelSubscribed,"channels subscribed fetched successfully")
     );
 
 
